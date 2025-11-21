@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>WarfareX</title>
+<link rel="icon" href="icon.png" />
+<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Old+Standard+TT:wght@400;700&display=swap" rel="stylesheet">
+<style>
+#actionLogWrap {
+  display: flex;
+  gap: 12px;           /* space between buttons and log */
+  align-items: flex-start;
+  width: 100%;
+}
+
+#actionButtons, #logBox {
+  flex: 1;             /* each takes 50% */
+}
+
+#actionButtons {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#logBox {
+  display: flex;
+  flex-direction: column;
+}
+
+#log {
+  background: #07121a;
+  border-radius: 8px;
+  padding: 8px;
+  min-height: 200px;
+  max-height: 350px;
+  overflow-y: auto;
+}
+
+#sideArrow {
+  display: none; /* Hide on startup */
+}
+#sideArrow {
+  display: none; /* NEW */
+  position: fixed;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+  background: #19303f;
+  padding: 10px 12px;
+  border-radius: 50%;
+  cursor: pointer;
+  z-index: 999;
+  transition: 0.3s ease;
+}
+
+#settingsBtn, #aiMenuToggle {
+  display: none; /* hidden by default */
+  position: absolute;
+  z-index: 999;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+/* Top-right settings button */
+#settingsBtn {
+  top: 12px;
+  right: 12px;
+}
+
+/* Left-side AI arrow, slightly out */
+#aiMenuToggle {
+  top: 50%;
+  left: -30px;  /* move further out */
+  transform: translateY(-50%);
+}
+
+/* Smooth AI menu transition */
+#aiMenu {
+  transition: left 0.5 ease;
+}
+#aiMenu.open {
+  left: 0;
+}
+
+/* Sliding Side Menu */
+#sideMenu {
+  position: fixed;
+  top: 0;
+  left: -260px;
+  width: 240px;
+  height: 100vh;
+  background: #0b1320ee;
+  backdrop-filter: blur(4px);
+  padding: 12px;
+  box-sizing: border-box;
+  transition: 0.35s ease;
+  border-right: 2px solid #152230;
+  overflow-y: auto;
+  z-index: 999;
+}
+
+#sideMenu h3 {
+  font-family: 'Black Ops One';
+  margin-top: 20px;
+  text-align: center;
+}
+
+#sideArrow {
+  position: fixed;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+  background: #19303f;
+  padding: 10px 12px;
+  border-radius: 50%;
+  cursor: pointer;
+  z-index: 999;
+  transition: 0.3s ease;
+}
+
+#sideMenu.open {
+  left: 0;
+}
+
+#sideMenu.open + #sideArrow {
+  left: 260px;
+  transform: translate(-50%, -50%) rotate(180deg);
+}
+
+#sideTargets button {
+  width: 100%;
+  margin-bottom: 6px;
+}
+
+body {
+  margin: 0;
+  padding: 12px;
+  display: flex;
+  justify-content: center;
+  font-family: 'Black Ops One', sans-serif;
+  color: #e6eef6;
+
+  /* Slow upward diagonal movement */
+  background: repeating-linear-gradient(
+    135deg,        /* ← direction of the stripes */
+    #08121a,
+    #08121a 20px,
+    #0a1b2b 40px
+  );
+  background-size: 250% 250%;
+  animation: moveBg 35s linear infinite; /* ← slower speed */
+}
+
+@keyframes moveBg {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: -200% -200%;  /* ← moves UP and LEFT diagonally */
+  }
+}
+
+#settingsBtn {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  background: #19303f;
+  padding: 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  z-index: 1000;
+}
+
+#settingsPopup {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #00000066;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 1001;
+}
+
+#settingsBox {
+  background: #0b1320;
+  padding: 20px;
+  border-radius: 12px;
+  width: 260px;
+  text-align: center;
+  border: 2px solid #152230;
+  animation: settingsFade 0.3s ease;
+}
+
+@keyframes settingsFade {
+  from { opacity: 0; transform: scale(0.8); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+
+.wrap{width:100%;max-width:100%;}
+.card{background:rgba(255,255,255,0.03);padding:12px;border-radius:10px;margin-bottom:12px}
+.state-list{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.state-btn{
+  background:#0b1320;
+  padding:10px;
+  border-radius:8px;
+  cursor:pointer;
+  text-align:left;
+  color:#ffffff;
+  width:100%;
+  box-sizing:border-box;
+}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.stat{background:rgba(0,0,0,0.12);padding:8px;border-radius:8px;font-size:14px}
+button.action{width:100%;padding:12px;border-radius:8px;background:#19303f;border:none;color:#e6eef6;cursor:pointer;margin-top:6px}
+#log{background:#07121a;border-radius:8px;padding:8px;min-height:120px;max-height:260px;overflow:auto}
+#gameOver h2{color:red;font-size:28px;text-align:center;}
+#howTo{display:none; color:#e6eef6;}
+#howTo ul{padding-left:18px;}
+@media(max-width:520px){.state-list{grid-template-columns:1fr}}
+#aiTargets {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+#aiTargets .action {
+  font-size: 14px;
+  padding: 8px;
+  border-radius: 8px;
+  text-align: left;
+  word-wrap: break-word;
+}
+button,
+button.action,
+.state-btn {
+  font-family: 'Old Standard TT', sans-serif !important;
+  letter-spacing: 0.5px;
+}
+</style>
+</head>
+<body>
+<!-- Settings Button -->
+<div id="settingsBtn" onclick="openSettings()">⚙️</div>
+
+<!-- Settings Popup -->
+<div id="settingsPopup">
+  <div id="settingsBox">
+    <h2>Settings</h2>
+    <button class="action" onclick="saveGame()">Save Game</button>
+    <button class="action" onclick="showHowTo()">How to Play</button>
+    <button class="action" onclick="closeSettings()">Close</button>
+  </div>
+</div>
+
+  <audio id="bgm" autoplay loop>
+  <source src="just-relax-11157.mp3" type="audio/mpeg">
+</audio>
+
+<!-- Sliding AI Target Menu -->
+<div id="sideMenu">
+  <h3>Target an Enemy</h3>
+  <div id="sideTargets"></div>
+</div>
+
+<!-- Arrow to open/close -->
+<div id="sideArrow" onclick="toggleSideMenu()">▶</div>
+
+
+  <div class="wrap">
+<!-- Start Menu -->
+<section id="menu" class="card">
+<h1 style="text-align:center; margin-bottom:10px;">WarfareX</h1>
+<button class="action" onclick="startGame()">Start Game</button>
+<button class="action" onclick="showHowToMenu()">How to Play</button>
+<button class="action" onclick="loadGameFromMenu()">Load Game</button>
+</section>
+
+<section id="select" class="card" style="display:none">
+<h3>Choose your state</h3>
+<div id="stateList" class="state-list"></div>
+</section>
+
+<section id="game" class="card" style="display:none">
+<!-- Settings button -->
+<button id="settingsBtn" class="action" style="position:absolute; top:12px; right:12px; display:none;">⚙️</button>
+
+  <h2 id="stateTitle" style="text-align:center; font-size:50px; margin-top:10px;"></h2>
+<div class="stats">
+  <div class="stat">🏭 Industry: <span id="ui_ind">-</span></div>
+  <div class="stat">⚔️ Army: <span id="ui_army">-</span></div>
+  <div class="stat">🌾 Farms: <span id="ui_farms">-</span></div>
+  <div class="stat">🍞 Food: <span id="ui_food">-</span></div>
+  <div class="stat">🗳️ Politics: <span id="ui_pol">-</span></div>
+  <div class="stat">👥 Population: <span id="ui_pop">-</span></div>
+  <div class="stat">📅 Turn: <span id="ui_turn">-</span></div>
+  <div class="stat">💡 IP: <span id="ui_ip">-</span></div>
+</div>
+<div id="actionLogWrap">
+  
+  <div id="actionButtons">
+    <button class="action" onclick="upgrade('industry',5)">Upgrade Industry (5 IP)</button>
+    <button class="action" onclick="upgrade('army',4)">Recruit Army (4 IP)</button>
+    <button class="action" onclick="upgrade('farms',5)">Upgrade Farms (5 IP)</button>
+    <button class="action" onclick="upgrade('politics',3)">Politics (3 IP)</button>
+    <button class="action" onclick="makePeace()">Make Peace (2 Politics)</button>
+    <button class="action" id="nextTurnBtn" onclick="nextTurn()">End Turn</button>
+  </div>
+
+  <div id="logBox">
+    <h4>Log</h4>
+    <div id="log"></div>
+  </div>
+
+</div>
+
+
+
+<!-- AI menu toggle arrow (left side) -->
+<div id="aiMenuToggle">➡️</div>
+
+<!-- AI menu (hidden by default) -->
+<div id="aiMenu" class="card" style="display:none; position:absolute; left:0; top:50%; transform:translateY(-50%); width:220px; padding:12px;">
+  <h3>Choose AI Target</h3>
+  <div id="aiTargets"></div>
+</div>
+
+
+
+</section>
+
+<section id="howTo" class="card">
+<h2>How to Play</h2>
+<ul>
+  <li>Upgrade Industry, Farms, Army, and Politics to survive</li>
+  <li>Each turn increases population and resources, but food shortage reduces population.</li>
+  <li>Use Politics to make peace with other states.</li>
+  <li>To target an enemy click the arrow on the left to open a menu.</li>
+  <li>AI states may attack if they see you as weak. Battles occur automatically.</li>
+  <li>You cannot end your turn while a battle is in progress, and must wait 1 second between turns.</li>
+  <li>Win battles to gain IP, but losing reduces population and army. Winning still costs 1 army.</li>
+  <li>If your population reaches 0, you lose the game.</li>
+</ul>
+<button class="action" onclick="backToGame()">Back to Game</button>
+</section>
+
+<section id="gameOver" class="card" style="display:none">
+<h2>YOU LOSE</h2><div id="gameOverMsg" style="text-align:center;"></div>
+<button class="action" onclick="restart()">Back to select</button>
+</section>
+</div>
+
+<script>
+function toggleSideMenu() {
+  document.getElementById("sideMenu").classList.toggle("open");
+}
+
+function renderSideTargets() {
+  const box = document.getElementById("sideTargets");
+  box.innerHTML = "";
+
+  aiStates.forEach(ai => {
+    const btn = document.createElement("button");
+    btn.className = "action";
+    btn.textContent = `${ai.id} — Army ${ai.army}`;
+    btn.onclick = () => {
+      chosenTarget = ai;
+      log(`You will attack ${ai.id} next turn.`);
+      renderSideTargets();
+    
+    };
+    box.appendChild(btn);
+  });
+}
+
+const STATES = [
+  {id:'Prussia', ind:6, army:8, farms:3, pol:3, pop:600},
+  {id:'Bavaria', ind:4, army:5, farms:8, pol:4, pop:400},
+  {id:'Saxony', ind:7, army:5, farms:3, pol:4, pop:300},
+  {id:'Württemberg', ind:3, army:3, farms:5, pol:5, pop:200},
+  {id:'Baden', ind:3, army:2, farms:5, pol:4, pop:150},
+  {id:'Hesse', ind:3, army:3, farms:4, pol:3, pop:160},
+  {id:'Thuringia', ind:2, army:3, farms:4, pol:3, pop:140},
+  {id:'Mecklenburg', ind:1, army:2, farms:6, pol:2, pop:120},
+  {id:'Brandenburg', ind:2, army:4, farms:3, pol:3, pop:220},
+  {id:'Pomerania', ind:1, army:2, farms:6, pol:2, pop:130},
+  {id:'Silesia', ind:5, army:6, farms:2, pol:3, pop:280},
+  {id:'West Prussia', ind:2, army:3, farms:5, pol:2, pop:170},
+  {id:'East Prussia', ind:2, army:4, farms:5, pol:2, pop:190},
+  {id:'Schleswig-Holstein', ind:1, army:2, farms:6, pol:2, pop:120},
+  {id:'Hanover', ind:3, army:4, farms:5, pol:3, pop:200},
+  {id:'Westphalia', ind:5, army:5, farms:4, pol:3, pop:350},
+  {id:'Rhineland', ind:6, army:5, farms:3, pol:3, pop:320},
+  {id:'Saarland', ind:2, army:2, farms:2, pol:2, pop:80},
+  {id:'Bremen', ind:2, army:1, farms:1, pol:2, pop:60},
+  {id:'Hamburg', ind:3, army:1, farms:1, pol:2, pop:70}
+];
+let chosenTarget = null; // store which AI the player targets
+
+let state=null, aiStates=[], turn=1;
+let battleInProgress = false, turnCooldown = false;
+
+const stateListEl=document.getElementById('stateList'),
+      logEl=document.getElementById('log'),
+      nextTurnBtn = document.getElementById('nextTurnBtn');
+
+function stateListRebuild(){
+  stateListEl.innerHTML='';
+  STATES.forEach(s=>{
+    const btn=document.createElement('button'); 
+    btn.className='state-btn';
+    btn.textContent = `${s.id} — pop ${s.pop} • ind ${s.ind} • army ${s.army} • farms ${s.farms}`;
+    btn.onclick = ()=> chooseState(s.id);
+    stateListEl.appendChild(btn);
+  });
+}
+stateListRebuild();
+
+function startGame(){ 
+  // Hide the menu and show the state selection
+  document.getElementById('menu').style.display = 'none'; 
+  document.getElementById('select').style.display = 'block'; 
+
+  // Start background music if it's paused
+  const bgm = document.getElementById('bgm'); 
+  if (bgm.paused) bgm.play();
+}
+
+function showHowToMenu(){ document.getElementById('menu').style.display='none'; document.getElementById('howTo').style.display='block'; }
+function loadGameFromMenu(){ loadGame(); document.getElementById('menu').style.display='none'; }
+
+function chooseState(id){
+  document.getElementById('game').style.display='block';
+showGameplayButtons();  // ✅ make settings and arrow appear
+document.getElementById("sideArrow").style.display = "block";
+
+  const base = STATES.find(s=>s.id===id);
+  state = {...base, ip:Math.max(5,Math.floor(base.ind*2)), food:Math.floor(base.farms*8)};
+  aiStates = STATES.filter(s=>s.id!==id).map(s=>({...s}));
+  document.getElementById('select').style.display='none';
+  document.getElementById('game').style.display='block';
+  log(`You are now leading ${id}`);
+  document.getElementById('stateTitle').textContent = id;
+  renderStats();
+renderSideTargets();
+}
+// Toggle AI menu
+const aiMenu = document.getElementById('aiMenu');
+const aiToggle = document.getElementById('aiMenuToggle');
+aiToggle.onclick = () => {
+  aiMenu.classList.toggle('open');
+};
+function showGameplayButtons() {
+  document.getElementById('settingsBtn').style.display = 'block';
+  document.getElementById('aiMenuToggle').style.display = 'block';
+}
+
+function hideGameplayButtons() {
+  document.getElementById('settingsBtn').style.display = 'none';
+  document.getElementById('aiMenuToggle').style.display = 'none';
+}
+
+// Toggle AI menu
+document.getElementById('aiMenuToggle').onclick = () => {
+  document.getElementById('aiMenu').classList.toggle('open');
+};
+
+// Show buttons only during gameplay
+function showGameplayButtons() {
+  document.getElementById('settingsBtn').style.display = 'block';
+  document.getElementById('aiMenuToggle').style.display = 'block';
+}
+function hideGameplayButtons() {
+  document.getElementById('settingsBtn').style.display = 'none';
+  document.getElementById('aiMenuToggle').style.display = 'none';
+}
+
+function renderStats(){
+  document.getElementById('ui_ind').textContent=state.ind;
+  document.getElementById('ui_army').textContent=state.army;
+  document.getElementById('ui_farms').textContent=state.farms;
+  document.getElementById('ui_food').textContent=Math.max(0,state.food);
+  document.getElementById('ui_pol').textContent=state.pol;
+  document.getElementById('ui_pop').textContent=state.pop;
+  document.getElementById('ui_turn').textContent=turn;
+  document.getElementById('ui_ip').textContent = state.ip;
+}
+
+function log(msg,type="default"){
+  const p=document.createElement('p'); 
+  p.textContent=msg;
+  if(type==="battle") p.style.color="red";
+  else if(type==="warning") p.style.color="yellow";
+  else if(type==="peace") p.style.color="lightgreen";
+  else p.style.color="skyblue";
+  logEl.prepend(p);
+}
+
+function upgrade(type,cost){
+  if(!state){ alert('Choose a state'); return; }
+  if(state.ip < cost){ log('Not enough IP','warning'); return; }
+  state.ip -= cost;
+  if(type==='industry'){ state.ind++; log('Industry +1'); }
+  if(type==='army'){ state.army+=2; log('Army +2'); }
+  if(type==='farms'){ state.farms++; state.food+=8; log('Farms +1'); }
+  if(type==='politics'){ state.pol++; log('Politics +1'); }
+  renderStats();
+}
+
+function makePeace(){
+  if(!state) return;
+  if(state.pol < 2){ log('Not enough Politics','warning'); return; }
+  if(aiStates.length===0){ log('No AI states'); return; }
+  const idx=Math.floor(Math.random()*aiStates.length);
+  const target=aiStates.splice(idx,1)[0]; state.pol -=2;
+  log('Peace with '+target.id,'peace');
+  renderStats();
+}
+
+function nextTurn(){
+  if(turnCooldown){ log('Wait 1 second before ending turn again','warning'); return; }
+  if(battleInProgress){ log('Cannot end turn during battle!','warning'); return; }
+
+  turnCooldown = true;
+  setTimeout(()=> turnCooldown=false,1000);
+
+  turn++; 
+  state.ip++; 
+  state.pop+=Math.floor(state.farms/2);
+  state.food+=state.farms*8 - Math.floor(state.pop/15);
+
+  if(state.food<0){ 
+    state.pop=Math.max(0,state.pop-10); 
+    state.food=0; 
+    log('Food shortage!','warning'); 
+  }
+  if(state.pop<=0){ gameOver("Your population has starved."); return; }
+
+  // --- Strategic AI Upgrading ---
+  aiStates.forEach(ai=>{
+    let decisionMade = false;
+
+    // Priority 1: Prevent starvation
+    if(ai.food < Math.floor(ai.pop/10)){
+      ai.farms++; ai.food += 8;
+      log(`${ai.id} invested in farms 🌾`);
+      decisionMade = true;
+    }
+
+    // Priority 2: Catch up in industry
+    if(!decisionMade && ai.ind < state.ind){
+      ai.ind++; ai.ip = (ai.ip||0)+2;
+      log(`${ai.id} upgraded industry 🏭`);
+      decisionMade = true;
+    }
+
+    // Priority 3: Strengthen army if behind
+    if(!decisionMade && ai.army < state.army){
+      ai.army += 2;
+      log(`${ai.id} recruited more soldiers ⚔️`);
+      decisionMade = true;
+    }
+
+    // Priority 4: Balanced growth
+    if(!decisionMade){
+      const choice = Math.floor(Math.random()*3);
+      if(choice===0){ ai.ind++; log(`${ai.id} improved industry 🏭`); }
+      else if(choice===1){ ai.army+=2; log(`${ai.id} expanded army ⚔️`); }
+      else { ai.farms++; ai.food+=8; log(`${ai.id} built more farms 🌾`); }
+    }
+  });
+
+  // --- Player-initiated attack if target chosen ---
+  if(chosenTarget && aiStates.includes(chosenTarget)){
+    battleInProgress = true;
+    log(`You are attacking ${chosenTarget.id}! ⚔️ Battle result in 3s...`, "battle");
+    setTimeout(()=> {
+      resolveBattle(chosenTarget);
+      chosenTarget = null; // reset after battle
+      
+    },3000);
+
+  } else {
+    // --- Smarter AI Attack Logic ---
+    if(aiStates.length){
+      const attacker = aiStates[Math.floor(Math.random()*aiStates.length)];
+      if(attacker.army > 0){
+        const strengthRatio = attacker.army / Math.max(1,state.army);
+        let attackChance = 0;
+        if(strengthRatio >= 1.5) attackChance = 0.9;
+        else if(strengthRatio >= 1.0) attackChance = 0.7;
+        else if(strengthRatio >= 0.7) attackChance = 0.4;
+        else attackChance = 0.1;
+
+        if(Math.random() < attackChance){
+          battleInProgress=true;
+          log(`${attacker.id} is attacking! ⚔️ Battle result in 3s...`,'battle');
+          setTimeout(()=> resolveBattle(attacker),3000);
+        } else {
+          log(`${attacker.id} decided to build up strength instead.`);
+        }
+      }
+    }
+  }
+
+  renderStats();
+  renderAITargets(); // refresh buttons every turn
+}
+
+function resolveBattle(attacker){
+  if(!state || !attacker){ battleInProgress=false; return; }
+
+  const playerPower=state.army;
+  const aiPower=attacker.army;
+
+  if(playerPower>aiPower){
+    state.army = Math.max(0,state.army-1);
+    attacker.army=Math.max(0,attacker.army-Math.floor(playerPower/2));
+    log(`Victory! 🎉 You defeated ${attacker.id}, losing 1 army.`, "peace");
+  } else if(aiPower>playerPower){
+    state.army=Math.max(0,state.army-Math.floor(aiPower/2));
+    log(`Defeat... ${attacker.id} overpowered your forces! 💀`, "warning");
+  } else {
+    const lostPlayer=Math.floor(playerPower/4);
+    const lostAI=Math.floor(aiPower/4);
+    state.army=Math.max(0,state.army-lostPlayer);
+    attacker.army=Math.max(0,attacker.army-lostAI);
+    log(`Stalemate! ⚔️ Both you and ${attacker.id} lost troops.`, "battle");
+  }
+
+  battleInProgress=false;
+  renderStats();
+}
+
+function gameOver(msg){ document.getElementById('game').style.display='none'; document.getElementById('gameOver').style.display='block'; document.getElementById('gameOverMsg').textContent = msg || 'You lost.'; }
+function restart(){ document.getElementById('gameOver').style.display='none'; document.getElementById('select').style.display='block'; state=null; aiStates=[]; turn=1; logEl.innerHTML=''; battleInProgress=false; turnCooldown=false; stateListRebuild(); document.getElementById('game').style.display='none';
+}
+function saveGame() {
+  if (!state) {
+    notify("No game in progress");
+    return;
+  }
+  const saveData = { state, aiStates, turn };
+  localStorage.setItem('warfrontSave', JSON.stringify(saveData));
+  notify("Game Saved!");
+}
+function loadGame() {
+  const data = localStorage.getItem('warfrontSave');
+  if (!data) {
+    notify("No save found");
+    return;
+  }
+
+  notify("Loading...");
+
+  setTimeout(() => {
+    const saveData = JSON.parse(data);
+
+    state = saveData.state;
+    aiStates = saveData.aiStates;
+    turn = saveData.turn;
+
+    // restore UI
+    document.getElementById('menu').style.display = 'none';
+    document.getElementById('select').style.display = 'none';
+    document.getElementById('game').style.display = 'block';
+
+    showGameplayButtons();
+    document.getElementById("sideArrow").style.display = "block";
+
+    renderStats();
+    renderSideTargets();
+
+    log('Game loaded!');
+  }, 500);
+
+  const saveData = JSON.parse(data);
+
+  state = saveData.state;
+  aiStates = saveData.aiStates;
+  turn = saveData.turn;
+
+  // restore UI
+  document.getElementById('menu').style.display = 'none';
+  document.getElementById('select').style.display = 'none';
+  document.getElementById('game').style.display = 'block';
+
+  showGameplayButtons();
+  document.getElementById("sideArrow").style.display = "block";
+
+  renderStats();
+  renderSideTargets();
+
+  log('Game loaded!');
+}
+function showHowTo(){ document.getElementById('game').style.display='none'; document.getElementById('howTo').style.display='block'; }
+function backToGame(){ document.getElementById('howTo').style.display='none'; if(state){ document.getElementById('game').style.display='block'; } else { document.getElementById('menu').style.display='block'; } }
+
+function openSettings() {
+  document.getElementById("settingsPopup").style.display = "flex";
+}
+
+function closeSettings() {
+  document.getElementById("settingsPopup").style.display = "none";
+}
+function notify(msg) {
+  const n = document.getElementById("notify");
+  n.textContent = msg;
+  n.style.display = "block";
+  setTimeout(() => {
+    n.style.display = "none";
+  }, 1500);
+}
+
+</script>
+<div id="notify" style="
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #19303fcc;
+  padding: 12px 20px;
+  border-radius: 10px;
+  color: white;
+  font-family: 'Black Ops One';
+  font-size: 18px;
+  display: none;
+  z-index: 2000;
+">Message</div>
+
+</body>
+</html>
